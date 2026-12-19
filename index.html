@@ -1,0 +1,154 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ليان سعود | الشطرنج</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#15191f;color:white;
+ font-family:Arial,sans-serif;text-align:center;
+ min-height:100vh;padding:25px 12px;
+}
+h1{color:#d9b66d;margin:15px 0 5px}
+p{color:#aaa}
+#status{margin:18px auto;color:#e8d4a4;font-size:17px}
+.board{
+ width:min(92vw,480px);aspect-ratio:1;
+ display:grid;grid-template-columns:repeat(8,1fr);
+ margin:20px auto;border:5px solid #d9b66d;
+ border-radius:5px;overflow:hidden;
+}
+.square{
+ display:flex;align-items:center;justify-content:center;
+ font-size:clamp(27px,9vw,53px);cursor:pointer;
+ user-select:none;position:relative;
+}
+.light{background:#eee3cd;color:#171717}
+.dark{background:#77936e;color:#171717}
+.selected{background:#e8c34f!important}
+button{
+ border:0;border-radius:12px;padding:13px 20px;
+ margin:5px;background:#d9b66d;color:#171717;
+ font-size:15px;font-weight:bold;cursor:pointer
+}
+button:active{opacity:.7}
+.note{font-size:12px;color:#888;margin-top:25px}
+</style>
+</head>
+<body>
+<h1>♟ ليان سعود ♟</h1>
+<p>لعبة الشطرنج</p>
+<div id="status">جاري تجهيز اللعبة...</div>
+<div class="board" id="board"></div>
+<div>
+<button onclick="undo()">تراجع</button>
+<button onclick="resetGame()">لعبة جديدة</button>
+<button onclick="flip()">قلب الرقعة</button>
+</div>
+<div class="note">صممت بكل حب - Layan Saud</div>
+
+<script>
+const game = new Chess();
+const board = document.getElementById("board");
+
+const pieces = {
+ K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",
+ k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"
+};
+
+let selected = null;
+let reversed = false;
+
+function render(){
+ board.innerHTML="";
+ let rows = reversed
+ ? [7,6,5,4,3,2,1,0]
+ : [0,1,2,3,4,5,6,7];
+
+ let cols = reversed
+ ? [7,6,5,4,3,2,1,0]
+ : [0,1,2,3,4,5,6,7];
+
+ rows.forEach(r=>{
+  cols.forEach(c=>{
+   const square = document.createElement("div");
+   const file = String.fromCharCode(97+c);
+   const rank = 8-r;
+   const name = file+rank;
+   const piece = game.get(name);
+
+   square.className="square "+((r+c)%2===0?"light":"dark");
+   if(selected===name) square.classList.add("selected");
+   square.textContent=piece?pieces[piece.color==="w"?piece.type.toUpperCase():piece.type]:"";
+   square.onclick=()=>play(name);
+   board.appendChild(square);
+  });
+ });
+ updateStatus();
+}
+
+function play(name){
+ const piece=game.get(name);
+
+ if(selected){
+  try{
+   const move=game.move({
+    from:selected,
+    to:name,
+    promotion:"q"
+   });
+   if(move){
+    selected=null;
+    render();
+    return;
+   }
+  }catch(e){}
+ }
+
+ if(piece && piece.color===game.turn()){
+  selected=name;
+ }else{
+  selected=null;
+ }
+ render();
+}
+
+function updateStatus(){
+ let message="";
+ if(game.in_checkmate()){
+  message="كش ملك! انتهت اللعبة 🎉";
+ }else if(game.in_draw()){
+  message="تعادل!";
+ }else{
+  message=game.turn()==="w"?"دور الأبيض":"دور الأسود";
+  if(game.in_check()) message+=" - كش!";
+ }
+ document.getElementById("status").textContent=message;
+}
+
+function undo(){
+ game.undo();
+ selected=null;
+ render();
+}
+
+function resetGame(){
+ game.reset();
+ selected=null;
+ render();
+}
+
+function flip(){
+ reversed=!reversed;
+ selected=null;
+ render();
+}
+
+render();
+</script>
+</body>
+</html>
